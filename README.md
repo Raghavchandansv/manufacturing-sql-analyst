@@ -1,5 +1,7 @@
 ﻿# Manufacturing SQL Analyst
 
+**[Open the live Streamlit demo](https://manufacturing-sql-analyst.streamlit.app/)**
+
 Ask a factory operations question in plain English, inspect the SQL Gemini proposes, and explore the results in a read-only Streamlit dashboard. Four analytics pages work offline against a reproducible SQLite dataset.
 
 **Python 3.12 · SQLite · Streamlit · Plotly · Pandas · Gemini · Pydantic**
