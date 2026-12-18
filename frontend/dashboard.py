@@ -19,7 +19,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from services.llm_service import generate_sql, LLMError
-from services.query_executor import connection, execute_query
+from services.query_executor import DATABASE, connection, execute_query
+from database.seed import create_database
 from services.sql_validator import SQLValidationError
 
 PAGES = ("Overview", "AI Analyst", "Production", "Quality", "Downtime")
@@ -386,6 +387,17 @@ def render_dashboard():
     analytics(page, params)
 
 
+@st.cache_resource(show_spinner="Preparing the 2025 factory dataset…")
+def initialize_database(path):
+    if not path.exists():
+        try:
+            create_database(path, populate=True)
+        except FileExistsError:
+            if not path.is_file():
+                raise
+    return path
+
+
 def main():
     st.set_page_config(page_title="Manufacturing SQL Analyst", page_icon="🏭", layout="wide")
     st.html("""<style>
@@ -402,6 +414,12 @@ def main():
     st.caption("APEX PRECISION COMPONENTS   /   SYNTHETIC DATA")
     with st.sidebar:
         st.header("Manufacturing SQL Analyst")
+    if not DATABASE.is_file():
+        try:
+            initialize_database(DATABASE)
+        except (OSError, sqlite3.Error, ValueError):
+            st.error("Database setup failed. Check the app logs and Python version.")
+            return
     try:
         render_dashboard()
     except sqlite3.Error:

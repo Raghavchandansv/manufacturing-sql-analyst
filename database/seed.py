@@ -414,7 +414,7 @@ def save_transactions(seed=42, destination=DATABASE):
     return counts
 
 
-def create_database(destination: Path = DATABASE) -> None:
+def create_database(destination: Path = DATABASE, *, populate=False) -> None:
     """Build privately, then expose the validated file without replacing an existing one."""
     if destination.exists():
         raise FileExistsError(f"Existing database left unchanged: {destination}")
@@ -429,6 +429,8 @@ def create_database(destination: Path = DATABASE) -> None:
                 db.execute("BEGIN")
                 seed_master_data(db)
                 validate(db)
+        if populate:
+            save_transactions(seed=42, destination=draft)
         # Windows rename refuses an existing destination. On POSIX, use a
         # hard link instead because rename there can overwrite a file.
         if os.name == "nt":
