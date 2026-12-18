@@ -1,0 +1,765 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "started": "2026-12-18T20:22:48.665642+00:00",
+  "scoring": "Ordered rows, ignoring aliases. Failures count as misses.",
+  "cases": [
+    {
+      "id": 1,
+      "question": "How many machines are active?",
+      "level": "Beginner",
+      "expected": {
+        "columns": [
+          "active_machines"
+        ],
+        "rows": [
+          [
+            12
+          ]
+        ]
+      },
+      "match": true,
+      "sql": "SELECT COUNT(*) AS active_machine_count FROM machines WHERE is_active = 1;",
+      "actual": {
+        "columns": [
+          "active_machine_count"
+        ],
+        "rows": [
+          [
+            12
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 1.48
+    },
+    {
+      "id": 2,
+      "question": "List the shift names and hours in shift ID order.",
+      "level": "Beginner",
+      "expected": {
+        "columns": [
+          "shift_name",
+          "start_time",
+          "end_time"
+        ],
+        "rows": [
+          [
+            "Morning",
+            "06:00:00",
+            "14:00:00"
+          ],
+          [
+            "Evening",
+            "14:00:00",
+            "22:00:00"
+          ],
+          [
+            "Night",
+            "22:00:00",
+            "06:00:00"
+          ]
+        ]
+      },
+      "match": true,
+      "sql": "SELECT shift_name, start_time, end_time FROM shifts ORDER BY shift_id ASC;",
+      "actual": {
+        "columns": [
+          "shift_name",
+          "start_time",
+          "end_time"
+        ],
+        "rows": [
+          [
+            "Morning",
+            "06:00:00",
+            "14:00:00"
+          ],
+          [
+            "Evening",
+            "14:00:00",
+            "22:00:00"
+          ],
+          [
+            "Night",
+            "22:00:00",
+            "06:00:00"
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 4.44
+    },
+    {
+      "id": 3,
+      "question": "How many units were produced, rejected and good?",
+      "level": "Beginner",
+      "expected": {
+        "columns": [
+          "units",
+          "rejects",
+          "good_units"
+        ],
+        "rows": [
+          [
+            4961389,
+            110022,
+            4851367
+          ]
+        ]
+      },
+      "match": true,
+      "sql": "SELECT sum(total_quantity) AS total_produced, sum(rejected_quantity) AS total_rejected, sum(total_quantity - rejected_quantity) AS total_good FROM production_records",
+      "actual": {
+        "columns": [
+          "total_produced",
+          "total_rejected",
+          "total_good"
+        ],
+        "rows": [
+          [
+            4961389,
+            110022,
+            4851367
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 1.17
+    },
+    {
+      "id": 4,
+      "question": "Which shifts produced zero units on a scheduled machine? Order by date, machine and shift ID.",
+      "level": "Beginner",
+      "expected": {
+        "columns": [
+          "production_date",
+          "machine_id",
+          "shift_id"
+        ],
+        "rows": [
+          [
+            "2025-07-15",
+            7,
+            2
+          ]
+        ]
+      },
+      "match": false,
+      "sql": "WITH shift_totals AS (SELECT t1.production_date, t1.machine_id, t1.shift_id, sum(t1.total_quantity) AS total_produced FROM production_records AS t1 GROUP BY t1.production_date, t1.machine_id, t1.shift_id) SELECT t2.production_date, t3.machine_code, t3.machine_name, t4.shift_name FROM shift_totals AS t2 JOIN machines AS t3 ON t2.machine_id = t3.machine_id JOIN shifts AS t4 ON t2.shift_id = t4.shift_id WHERE t2.total_produced = 0 ORDER BY t2.production_date, t2.machine_id, t2.shift_id;",
+      "actual": {
+        "columns": [
+          "production_date",
+          "machine_code",
+          "machine_name",
+          "shift_name"
+        ],
+        "rows": [
+          [
+            "2025-07-15",
+            "M007",
+            "LATHE-003",
+            "Evening"
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 3.56
+    },
+    {
+      "id": 5,
+      "question": "What was the rejection percentage by shift, highest first?",
+      "level": "Intermediate",
+      "expected": {
+        "columns": [
+          "shift_name",
+          "reject_pct"
+        ],
+        "rows": [
+          [
+            "Night",
+            2.49
+          ],
+          [
+            "Evening",
+            2.18
+          ],
+          [
+            "Morning",
+            2.0
+          ]
+        ]
+      },
+      "match": true,
+      "sql": "SELECT t1.shift_name, ROUND(100.0 * SUM(t2.rejected_quantity) / NULLIF(SUM(t2.total_quantity), 0), 2) AS rejection_percentage FROM shifts AS t1 INNER JOIN production_records AS t2 ON t1.shift_id = t2.shift_id GROUP BY t1.shift_id, t1.shift_name ORDER BY rejection_percentage DESC, t1.shift_name ASC;",
+      "actual": {
+        "columns": [
+          "shift_name",
+          "rejection_percentage"
+        ],
+        "rows": [
+          [
+            "Night",
+            2.49
+          ],
+          [
+            "Evening",
+            2.18
+          ],
+          [
+            "Morning",
+            2.0
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 8.58
+    },
+    {
+      "id": 6,
+      "question": "Which three machines lost the most minutes to unplanned stops?",
+      "level": "Intermediate",
+      "expected": {
+        "columns": [
+          "machine_code",
+          "minutes"
+        ],
+        "rows": [
+          [
+            "M007",
+            15950
+          ],
+          [
+            "M003",
+            15397
+          ],
+          [
+            "M011",
+            10239
+          ]
+        ]
+      },
+      "match": false,
+      "sql": "SELECT t1.machine_code, t1.machine_name, ROUND(SUM(unixepoch(t2.end_time) - unixepoch(t2.start_time)) / 60.0, 2) AS total_unplanned_downtime_minutes FROM machines AS t1 JOIN downtime_records AS t2 ON t1.machine_id = t2.machine_id JOIN downtime_reasons AS t3 ON t2.reason_id = t3.reason_id WHERE t3.category = 'Unplanned' GROUP BY t1.machine_id, t1.machine_code, t1.machine_name ORDER BY total_unplanned_downtime_minutes DESC, t1.machine_code ASC LIMIT 3;",
+      "actual": {
+        "columns": [
+          "machine_code",
+          "machine_name",
+          "total_unplanned_downtime_minutes"
+        ],
+        "rows": [
+          [
+            "M007",
+            "LATHE-003",
+            15950.0
+          ],
+          [
+            "M003",
+            "CNC-003",
+            15397.0
+          ],
+          [
+            "M011",
+            "ASM-003",
+            10239.0
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 1.58
+    },
+    {
+      "id": 7,
+      "question": "On each power failure date, how many distinct machines were affected?",
+      "level": "Intermediate",
+      "expected": {
+        "columns": [
+          "production_date",
+          "affected"
+        ],
+        "rows": [
+          [
+            "2025-09-16",
+            12
+          ]
+        ]
+      },
+      "match": true,
+      "sql": "SELECT t1.production_date, COUNT(DISTINCT t1.machine_id) AS affected_machines_count FROM downtime_records AS t1 JOIN downtime_reasons AS t2 ON t1.reason_id = t2.reason_id WHERE t2.reason_name LIKE '%power failure%' GROUP BY t1.production_date ORDER BY t1.production_date ASC, affected_machines_count DESC, t1.machine_id ASC",
+      "actual": {
+        "columns": [
+          "production_date",
+          "affected_machines_count"
+        ],
+        "rows": [
+          [
+            "2025-09-16",
+            12
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 3.09
+    },
+    {
+      "id": 8,
+      "question": "What was total output by production line, highest first?",
+      "level": "Intermediate",
+      "expected": {
+        "columns": [
+          "line_name",
+          "units"
+        ],
+        "rows": [
+          [
+            "Line B",
+            2385785
+          ],
+          [
+            "Line C",
+            1347918
+          ],
+          [
+            "Line A",
+            1227686
+          ]
+        ]
+      },
+      "match": true,
+      "sql": "SELECT t1.line_name, SUM(t2.total_quantity) AS total_output FROM production_lines AS t1 JOIN machines AS t3 ON t1.line_id = t3.line_id JOIN production_records AS t2 ON t3.machine_id = t2.machine_id GROUP BY t1.line_id, t1.line_name ORDER BY total_output DESC, t1.line_name ASC;",
+      "actual": {
+        "columns": [
+          "line_name",
+          "total_output"
+        ],
+        "rows": [
+          [
+            "Line B",
+            2385785
+          ],
+          [
+            "Line C",
+            1347918
+          ],
+          [
+            "Line A",
+            1227686
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 2.98
+    },
+    {
+      "id": 9,
+      "question": "Which three products had the highest dimensional defect percentage of all units produced?",
+      "level": "Advanced",
+      "expected": {
+        "columns": [
+          "product_code",
+          "defect_pct"
+        ],
+        "rows": [
+          [
+            "P006",
+            2.7
+          ],
+          [
+            "P001",
+            1.23
+          ],
+          [
+            "P005",
+            1.2
+          ]
+        ]
+      },
+      "match": false,
+      "sql": "WITH product_production AS (SELECT p.product_id, p.product_name, SUM(pr.total_quantity) AS total_produced FROM products p JOIN production_records pr ON p.product_id = pr.product_id GROUP BY p.product_id, p.product_name), product_defects AS (SELECT p.product_id, SUM(dr.defect_quantity) AS dimensional_defects FROM products p JOIN production_records pr ON p.product_id = pr.product_id JOIN defect_records dr ON pr.production_id = dr.production_id JOIN defect_types dt ON dr.defect_type_id = dt.defect_type_id WHERE dt.category = 'Dimensional' OR dt.defect_name LIKE '%Dimensional%' GROUP BY p.product_id) SELECT pp.product_name, ROUND(COALESCE(pd.dimensional_defects, 0) * 100.0 / NULLIF(pp.total_produced, 0), 2) AS dimensional_defect_percentage FROM product_production pp LEFT JOIN product_defects pd ON pp.product_id = pd.product_id ORDER BY dimensional_defect_percentage DESC, pp.product_name ASC LIMIT 3",
+      "actual": {
+        "columns": [
+          "product_name",
+          "dimensional_defect_percentage"
+        ],
+        "rows": [
+          [
+            "Hydraulic Block",
+            2.7
+          ],
+          [
+            "Motor Shaft",
+            1.23
+          ],
+          [
+            "Precision Bush",
+            1.2
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 1.94
+    },
+    {
+      "id": 10,
+      "question": "Show monthly output and month-over-month percentage change chronologically.",
+      "level": "Advanced",
+      "expected": {
+        "columns": [
+          "month",
+          "units",
+          "change_pct"
+        ],
+        "rows": [
+          [
+            "2025-01",
+            371289,
+            null
+          ],
+          [
+            "2025-02",
+            372478,
+            0.32
+          ],
+          [
+            "2025-03",
+            422756,
+            13.5
+          ],
+          [
+            "2025-04",
+            408450,
+            -3.38
+          ],
+          [
+            "2025-05",
+            454524,
+            11.28
+          ],
+          [
+            "2025-06",
+            417903,
+            -8.06
+          ],
+          [
+            "2025-07",
+            408177,
+            -2.33
+          ],
+          [
+            "2025-08",
+            375748,
+            -7.94
+          ],
+          [
+            "2025-09",
+            456340,
+            21.45
+          ],
+          [
+            "2025-10",
+            478385,
+            4.83
+          ],
+          [
+            "2025-11",
+            436827,
+            -8.69
+          ],
+          [
+            "2025-12",
+            358512,
+            -17.93
+          ]
+        ]
+      },
+      "match": true,
+      "sql": "WITH monthly_output AS (SELECT strftime('%Y-%m', production_date) AS month_period, sum(total_quantity) AS total_output FROM production_records GROUP BY strftime('%Y-%m', production_date)), output_with_lag AS (SELECT month_period, total_output, lag(total_output, 1) OVER (ORDER BY month_period) AS prev_month_output FROM monthly_output) SELECT month_period, total_output, round(100.0 * (total_output - prev_month_output) / NULLIF(prev_month_output, 0), 2) AS mom_percentage_change FROM output_with_lag ORDER BY month_period ASC;",
+      "actual": {
+        "columns": [
+          "month_period",
+          "total_output",
+          "mom_percentage_change"
+        ],
+        "rows": [
+          [
+            "2025-01",
+            371289,
+            null
+          ],
+          [
+            "2025-02",
+            372478,
+            0.32
+          ],
+          [
+            "2025-03",
+            422756,
+            13.5
+          ],
+          [
+            "2025-04",
+            408450,
+            -3.38
+          ],
+          [
+            "2025-05",
+            454524,
+            11.28
+          ],
+          [
+            "2025-06",
+            417903,
+            -8.06
+          ],
+          [
+            "2025-07",
+            408177,
+            -2.33
+          ],
+          [
+            "2025-08",
+            375748,
+            -7.94
+          ],
+          [
+            "2025-09",
+            456340,
+            21.45
+          ],
+          [
+            "2025-10",
+            478385,
+            4.83
+          ],
+          [
+            "2025-11",
+            436827,
+            -8.69
+          ],
+          [
+            "2025-12",
+            358512,
+            -17.93
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 5.72
+    },
+    {
+      "id": 11,
+      "question": "Rank machines by OEE percentage using good units times ideal cycle seconds divided by planned seconds.",
+      "level": "Advanced",
+      "expected": {
+        "columns": [
+          "machine_code",
+          "oee_pct"
+        ],
+        "rows": [
+          [
+            "M008",
+            90.65
+          ],
+          [
+            "M004",
+            90.06
+          ],
+          [
+            "M012",
+            89.24
+          ],
+          [
+            "M005",
+            88.21
+          ],
+          [
+            "M001",
+            86.03
+          ],
+          [
+            "M009",
+            84.91
+          ],
+          [
+            "M006",
+            83.87
+          ],
+          [
+            "M010",
+            82.83
+          ],
+          [
+            "M002",
+            82.31
+          ],
+          [
+            "M011",
+            77.68
+          ],
+          [
+            "M003",
+            71.29
+          ],
+          [
+            "M007",
+            71.2
+          ]
+        ]
+      },
+      "match": false,
+      "sql": "WITH run_losses AS (SELECT p.production_id, p.machine_id, p.production_date, p.shift_id, p.planned_production_minutes * 60 AS planned_seconds, p.total_quantity, p.rejected_quantity, p.ideal_cycle_time_seconds, COALESCE(SUM(MAX(0.0, MIN(unixepoch(d.end_time), unixepoch(p.run_end)) - MAX(unixepoch(d.start_time), unixepoch(p.run_start)))), 0.0) AS operating_loss_seconds FROM production_records AS p LEFT JOIN downtime_records AS d ON d.machine_id = p.machine_id AND d.production_date = p.production_date AND d.shift_id = p.shift_id AND d.start_time < p.run_end AND d.end_time > p.run_start GROUP BY p.production_id), machine_oee AS (SELECT m.machine_id, m.machine_code, m.machine_name, ROUND(100.0 * SUM((total_quantity - rejected_quantity) * ideal_cycle_time_seconds) / NULLIF(SUM(planned_seconds), 0), 2) AS oee_percentage FROM machines AS m JOIN run_losses AS r ON m.machine_id = r.machine_id GROUP BY m.machine_id, m.machine_code, m.machine_name) SELECT machine_code, machine_name, oee_percentage FROM machine_oee ORDER BY oee_percentage DESC, machine_code ASC;",
+      "actual": {
+        "columns": [
+          "machine_code",
+          "machine_name",
+          "oee_percentage"
+        ],
+        "rows": [
+          [
+            "M008",
+            "LATHE-004",
+            90.65
+          ],
+          [
+            "M004",
+            "CNC-004",
+            90.06
+          ],
+          [
+            "M012",
+            "ASM-004",
+            89.24
+          ],
+          [
+            "M005",
+            "LATHE-001",
+            88.21
+          ],
+          [
+            "M001",
+            "CNC-001",
+            86.03
+          ],
+          [
+            "M009",
+            "ASM-001",
+            84.91
+          ],
+          [
+            "M006",
+            "LATHE-002",
+            83.87
+          ],
+          [
+            "M010",
+            "ASM-002",
+            82.83
+          ],
+          [
+            "M002",
+            "CNC-002",
+            82.31
+          ],
+          [
+            "M011",
+            "ASM-003",
+            77.68
+          ],
+          [
+            "M003",
+            "CNC-003",
+            71.29
+          ],
+          [
+            "M007",
+            "LATHE-003",
+            71.2
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 2.59
+    },
+    {
+      "id": 12,
+      "question": "Show M003 quarterly downtime and performance percentages in quarter order. Use all overlapping stops and divide ideal output seconds by operating seconds for performance.",
+      "level": "Advanced",
+      "expected": {
+        "columns": [
+          "quarter",
+          "downtime_pct",
+          "performance_pct"
+        ],
+        "rows": [
+          [
+            1,
+            6.3,
+            81.77
+          ],
+          [
+            2,
+            6.8,
+            78.39
+          ],
+          [
+            3,
+            7.11,
+            74.31
+          ],
+          [
+            4,
+            5.19,
+            85.84
+          ]
+        ]
+      },
+      "match": false,
+      "sql": "WITH run_overlap AS (SELECT p.production_id, p.machine_id, p.production_date, p.shift_id, p.planned_production_minutes * 60.0 AS planned_seconds, p.total_quantity, p.ideal_cycle_time_seconds, (unixepoch(p.run_end) - unixepoch(p.run_start)) / 60.0 AS run_duration_minutes, COALESCE(SUM(MAX(0, MIN(unixepoch(d.end_time), unixepoch(p.run_end)) - MAX(unixepoch(d.start_time), unixepoch(p.run_start)))), 0.0) AS overlap_seconds FROM production_records AS p JOIN machines AS m ON p.machine_id = m.machine_id LEFT JOIN downtime_records AS d ON d.machine_id = p.machine_id AND d.production_date = p.production_date AND d.shift_id = p.shift_id AND d.start_time < p.run_end AND d.end_time > p.run_start WHERE m.machine_code = 'M003' AND strftime('%Y', p.production_date) = '2025' GROUP BY p.production_id), run_metrics AS (SELECT production_id, machine_id, production_date, shift_id, planned_seconds, MAX(0.0, planned_seconds - overlap_seconds) AS operating_seconds, overlap_seconds AS downtime_seconds, total_quantity * ideal_cycle_time_seconds AS ideal_output_seconds FROM run_overlap), quarter_summary AS (SELECT CASE WHEN strftime('%m', production_date) BETWEEN '01' AND '03' THEN 'Q1' WHEN strftime('%m', production_date) BETWEEN '04' AND '06' THEN 'Q2' WHEN strftime('%m', production_date) BETWEEN '07' AND '09' THEN 'Q3' ELSE 'Q4' END AS quarter, SUM(downtime_seconds) AS total_downtime_seconds, SUM(ideal_output_seconds) AS total_ideal_output_seconds, SUM(operating_seconds) AS total_operating_seconds FROM run_metrics GROUP BY quarter) SELECT quarter, ROUND(total_downtime_seconds, 2) AS downtime_seconds, ROUND(ROUND(total_ideal_output_seconds * 100.0, 4) / NULLIF(total_operating_seconds, 0), 2) AS performance_percentage FROM quarter_summary ORDER BY quarter ASC;",
+      "actual": {
+        "columns": [
+          "quarter",
+          "downtime_seconds",
+          "performance_percentage"
+        ],
+        "rows": [
+          [
+            "Q1",
+            325140.0,
+            81.77
+          ],
+          [
+            "Q2",
+            392820.0,
+            78.39
+          ],
+          [
+            "Q3",
+            389700.0,
+            74.31
+          ],
+          [
+            "Q4",
+            296820.0,
+            85.84
+          ]
+        ]
+      },
+      "status": "executed",
+      "seconds": 4.64
+    }
+  ],
+  "matches": 7,
+  "total": 12,
+  "review": {
+    "executed": 12,
+    "exact_ordered_rows_pct": 58.33,
+    "equivalent_after_review_pct": 91.67,
+    "presentation_only": {
+      "4": "Machine and shift labels map to IDs 7 and 2",
+      "6,11": "Extra machine name column",
+      "9": "Product names map to product codes"
+    },
+    "incorrect": {
+      "12": "Returned downtime seconds instead of downtime percentage. All four performance percentages matched."
+    }
+  }
+}

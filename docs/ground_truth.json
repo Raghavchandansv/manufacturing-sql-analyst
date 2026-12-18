@@ -1,0 +1,363 @@
+{
+  "seed": 42,
+  "year": 2025,
+  "rules": "Use production dates. Round percentages to two decimals. Compare ordered rows.",
+  "cases": [
+    {
+      "id": 1,
+      "level": "Beginner",
+      "question": "How many machines are active?",
+      "sql": "SELECT COUNT(*) AS active_machines FROM machines WHERE is_active = 1",
+      "columns": [
+        "active_machines"
+      ],
+      "rows": [
+        [
+          12
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "level": "Beginner",
+      "question": "List the shift names and hours in shift ID order.",
+      "sql": "SELECT shift_name, start_time, end_time FROM shifts ORDER BY shift_id",
+      "columns": [
+        "shift_name",
+        "start_time",
+        "end_time"
+      ],
+      "rows": [
+        [
+          "Morning",
+          "06:00:00",
+          "14:00:00"
+        ],
+        [
+          "Evening",
+          "14:00:00",
+          "22:00:00"
+        ],
+        [
+          "Night",
+          "22:00:00",
+          "06:00:00"
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "level": "Beginner",
+      "question": "How many units were produced, rejected and good?",
+      "sql": "SELECT SUM(total_quantity) AS units, SUM(rejected_quantity) AS rejects,\n       SUM(total_quantity - rejected_quantity) AS good_units\nFROM production_records",
+      "columns": [
+        "units",
+        "rejects",
+        "good_units"
+      ],
+      "rows": [
+        [
+          4961389,
+          110022,
+          4851367
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "level": "Beginner",
+      "question": "Which shifts produced zero units on a scheduled machine? Order by date, machine and shift ID.",
+      "sql": "SELECT production_date, machine_id, shift_id FROM production_records\nGROUP BY production_date, machine_id, shift_id HAVING SUM(total_quantity) = 0\nORDER BY 1, 2, 3",
+      "columns": [
+        "production_date",
+        "machine_id",
+        "shift_id"
+      ],
+      "rows": [
+        [
+          "2025-07-15",
+          7,
+          2
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "level": "Intermediate",
+      "question": "What was the rejection percentage by shift, highest first?",
+      "sql": "SELECT shift_name, ROUND(100.0 * SUM(rejected_quantity) / NULLIF(SUM(total_quantity),0),2) AS reject_pct\nFROM production_records JOIN shifts USING (shift_id)\nGROUP BY shift_id ORDER BY reject_pct DESC, shift_id",
+      "columns": [
+        "shift_name",
+        "reject_pct"
+      ],
+      "rows": [
+        [
+          "Night",
+          2.49
+        ],
+        [
+          "Evening",
+          2.18
+        ],
+        [
+          "Morning",
+          2.0
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "level": "Intermediate",
+      "question": "Which three machines lost the most minutes to unplanned stops?",
+      "sql": "SELECT machine_code, SUM(unixepoch(end_time)-unixepoch(start_time))/60 AS minutes\nFROM downtime_records JOIN machines USING (machine_id) JOIN downtime_reasons USING (reason_id)\nWHERE category = 'Unplanned' GROUP BY machine_id ORDER BY minutes DESC, machine_code LIMIT 3",
+      "columns": [
+        "machine_code",
+        "minutes"
+      ],
+      "rows": [
+        [
+          "M007",
+          15950
+        ],
+        [
+          "M003",
+          15397
+        ],
+        [
+          "M011",
+          10239
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "level": "Intermediate",
+      "question": "On each power failure date, how many distinct machines were affected?",
+      "sql": "SELECT production_date, COUNT(DISTINCT machine_id) AS affected\nFROM downtime_records JOIN downtime_reasons USING (reason_id)\nWHERE reason_name = 'Power Failure' GROUP BY production_date ORDER BY production_date",
+      "columns": [
+        "production_date",
+        "affected"
+      ],
+      "rows": [
+        [
+          "2025-09-16",
+          12
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "level": "Intermediate",
+      "question": "What was total output by production line, highest first?",
+      "sql": "SELECT line_name, SUM(total_quantity) AS units FROM production_records\nJOIN machines USING (machine_id) JOIN production_lines USING (line_id)\nGROUP BY line_id ORDER BY units DESC, line_name",
+      "columns": [
+        "line_name",
+        "units"
+      ],
+      "rows": [
+        [
+          "Line B",
+          2385785
+        ],
+        [
+          "Line C",
+          1347918
+        ],
+        [
+          "Line A",
+          1227686
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "level": "Advanced",
+      "question": "Which three products had the highest dimensional defect percentage of all units produced?",
+      "sql": "WITH dimensional AS (\n  SELECT production_id, SUM(defect_quantity) AS qty FROM defect_records\n  JOIN defect_types USING (defect_type_id) WHERE category = 'Dimensional' GROUP BY production_id\n)\nSELECT product_code, ROUND(100.0 * SUM(COALESCE(qty,0))/NULLIF(SUM(total_quantity),0),2) AS defect_pct\nFROM production_records JOIN products USING (product_id) LEFT JOIN dimensional USING (production_id)\nGROUP BY product_id ORDER BY defect_pct DESC, product_code LIMIT 3",
+      "columns": [
+        "product_code",
+        "defect_pct"
+      ],
+      "rows": [
+        [
+          "P006",
+          2.7
+        ],
+        [
+          "P001",
+          1.23
+        ],
+        [
+          "P005",
+          1.2
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "level": "Advanced",
+      "question": "Show monthly output and month-over-month percentage change chronologically.",
+      "sql": "WITH monthly AS (\n  SELECT substr(production_date,1,7) AS month, SUM(total_quantity) AS units\n  FROM production_records GROUP BY month\n), comparison AS (SELECT *, LAG(units) OVER (ORDER BY month) AS prior FROM monthly)\nSELECT month, units, ROUND(100.0*(units-prior)/NULLIF(prior,0),2) AS change_pct FROM comparison ORDER BY month",
+      "columns": [
+        "month",
+        "units",
+        "change_pct"
+      ],
+      "rows": [
+        [
+          "2025-01",
+          371289,
+          null
+        ],
+        [
+          "2025-02",
+          372478,
+          0.32
+        ],
+        [
+          "2025-03",
+          422756,
+          13.5
+        ],
+        [
+          "2025-04",
+          408450,
+          -3.38
+        ],
+        [
+          "2025-05",
+          454524,
+          11.28
+        ],
+        [
+          "2025-06",
+          417903,
+          -8.06
+        ],
+        [
+          "2025-07",
+          408177,
+          -2.33
+        ],
+        [
+          "2025-08",
+          375748,
+          -7.94
+        ],
+        [
+          "2025-09",
+          456340,
+          21.45
+        ],
+        [
+          "2025-10",
+          478385,
+          4.83
+        ],
+        [
+          "2025-11",
+          436827,
+          -8.69
+        ],
+        [
+          "2025-12",
+          358512,
+          -17.93
+        ]
+      ]
+    },
+    {
+      "id": 11,
+      "level": "Advanced",
+      "question": "Rank machines by OEE percentage using good units times ideal cycle seconds divided by planned seconds.",
+      "sql": "SELECT machine_code, ROUND(100.0*SUM((total_quantity-rejected_quantity)*ideal_cycle_time_seconds)\n  / NULLIF(60*SUM(planned_production_minutes),0),2) AS oee_pct\nFROM production_records JOIN machines USING (machine_id)\nGROUP BY machine_id ORDER BY oee_pct DESC, machine_code",
+      "columns": [
+        "machine_code",
+        "oee_pct"
+      ],
+      "rows": [
+        [
+          "M008",
+          90.65
+        ],
+        [
+          "M004",
+          90.06
+        ],
+        [
+          "M012",
+          89.24
+        ],
+        [
+          "M005",
+          88.21
+        ],
+        [
+          "M001",
+          86.03
+        ],
+        [
+          "M009",
+          84.91
+        ],
+        [
+          "M006",
+          83.87
+        ],
+        [
+          "M010",
+          82.83
+        ],
+        [
+          "M002",
+          82.31
+        ],
+        [
+          "M011",
+          77.68
+        ],
+        [
+          "M003",
+          71.29
+        ],
+        [
+          "M007",
+          71.2
+        ]
+      ]
+    },
+    {
+      "id": 12,
+      "level": "Advanced",
+      "question": "Show M003 quarterly downtime and performance percentages in quarter order. Use all overlapping stops and divide ideal output seconds by operating seconds for performance.",
+      "sql": "WITH runs AS (\n  SELECT (CAST(substr(production_date,6,2) AS INTEGER)-1)/3+1 AS quarter,\n    planned_production_minutes*60 AS planned, total_quantity*ideal_cycle_time_seconds AS ideal,\n    COALESCE((SELECT SUM(unixepoch(MIN(d.end_time,p.run_end))-unixepoch(MAX(d.start_time,p.run_start)))\n      FROM downtime_records d WHERE d.machine_id=p.machine_id AND d.production_date=p.production_date\n      AND d.start_time<p.run_end AND d.end_time>p.run_start),0) AS lost\n  FROM production_records p JOIN machines USING (machine_id) WHERE machine_code='M003'\n)\nSELECT quarter, ROUND(100.0*SUM(lost)/SUM(planned),2) AS downtime_pct,\n  ROUND(100.0*SUM(ideal)/NULLIF(SUM(planned-lost),0),2) AS performance_pct\nFROM runs GROUP BY quarter ORDER BY quarter;",
+      "columns": [
+        "quarter",
+        "downtime_pct",
+        "performance_pct"
+      ],
+      "rows": [
+        [
+          1,
+          6.3,
+          81.77
+        ],
+        [
+          2,
+          6.8,
+          78.39
+        ],
+        [
+          3,
+          7.11,
+          74.31
+        ],
+        [
+          4,
+          5.19,
+          85.84
+        ]
+      ]
+    }
+  ]
+}

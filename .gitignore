@@ -1,0 +1,61 @@
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv*/
+venv/
+env/
+ENV/
+ai312/
+.python-version
+
+# Credentials and local settings
+.env
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+.streamlit/secrets.toml
+
+# Local data and database sidecars
+/data/*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.duckdb
+*.duckdb.wal
+
+# Build and packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+
+# Tests, coverage, and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# Logs, editors, and operating system files
+*.log
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
